@@ -382,6 +382,16 @@ assert(
   wantsAnsi(new Headers({ 'X-Error-Format': 'ansi' })),
   'server subpath negotiation failed',
 );
+const nativeRequest = new Request('https://example.com', {
+  headers: { 'X-Error-Format': 'ansi' },
+});
+assert(
+  wantsAnsi(nativeRequest) &&
+    errorResponse(reported, { request: nativeRequest }).headers[
+      'Content-Type'
+    ] === 'text/plain+ansi; charset=utf-8',
+  'native Request did not select ANSI',
+);
 
 const ansiByAccept = errorResponse(reported, {
   request: new Headers({ Accept: 'text/plain+ansi;q=0.5' }),

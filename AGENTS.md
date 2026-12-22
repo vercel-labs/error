@@ -33,7 +33,8 @@ Keep feature implementations in `src/<feature>/index.ts` with colocated `index.s
 - `format` never imports the class, response data, or either HTTP response module at runtime.
 - `error-response-data` never imports a public entry module or either HTTP response module.
 - The server response module reads symbol-recognized values as data and never invokes their methods.
-- The client response reader uses only the Web `Response` interface and response-data functions. It never reports an error, invents a fallback, or decides whether to trust response guidance.
+- The client response reader uses only `ResponseLike`, a subset of the Web `Response` interface, and response-data functions. It never reports an error, invents a fallback, or decides whether to trust response guidance.
+- Public declarations name structural types, not DOM or Node globals. The packed-consumer check compiles every entry without them.
 - Treat `dist/` as generated output. Change source and rebuild.
 
 When a public entry point changes, update its source module, `tsdown.config.ts`, and the `package.json` export map together. Prove the published subpath with the packed-consumer check (`pnpm verify:packed`).

@@ -56,13 +56,13 @@ Installing the npm package does not activate the skill.
 
 ## Entry points
 
-| Import                 | Exports                                                                                                                                                                             |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@vercel/error`        | `VercelError`, `createErrors`, guards, extractors, `VercelErrorLike`, `RecognizedVercelError`, and shared types                                                                     |
-| `@vercel/error/client` | `fromHttpResponse`, `parseErrorResponseData`, `fromErrorResponseData`, `ErrorResponseData`, and option types                                                                        |
-| `@vercel/error/server` | `buildErrorResponseData`, `errorResponse`, `wantsAnsi`, `ErrorResponseDataInput`, `ErrorResponseData`, `ErrorResponseInput`, `ErrorResponse`, `ErrorResponseOptions`, `HeadersLike` |
-| `@vercel/error/format` | `formatError`, `frame`, `hint`, `fix`, `link`, format and section types                                                                                                             |
-| `@vercel/error/lite`   | `VercelError` without the terminal formatter, and the shared contract types                                                                                                         |
+| Import                 | Exports                                                                                                                                                                                            |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@vercel/error`        | `VercelError`, `createErrors`, guards, extractors, `VercelErrorLike`, `RecognizedVercelError`, and shared types                                                                                    |
+| `@vercel/error/client` | `fromHttpResponse`, `parseErrorResponseData`, `fromErrorResponseData`, `ErrorResponseData`, `ResponseLike`, and option types                                                                       |
+| `@vercel/error/server` | `buildErrorResponseData`, `errorResponse`, `wantsAnsi`, `ErrorResponseDataInput`, `ErrorResponseData`, `ErrorResponseInput`, `ErrorResponse`, `ErrorResponseOptions`, `HeadersLike`, `RequestLike` |
+| `@vercel/error/format` | `formatError`, `frame`, `hint`, `fix`, `link`, format and section types                                                                                                                            |
+| `@vercel/error/lite`   | `VercelError` without the terminal formatter, and the shared contract types                                                                                                                        |
 
 ## Error contract
 
@@ -303,7 +303,7 @@ const result = errorResponse(error, {
 });
 ```
 
-`request` accepts a `Request` or `HeadersLike`. The headers choose the format in this order:
+`request` accepts a `RequestLike`, such as a Web `Request`, or a `HeadersLike`. The headers choose the format in this order:
 
 1. `X-Error-Format` wins when present. Only the exact value `ansi` selects ANSI; any other value selects JSON.
 2. Otherwise, check exact `text/plain+ansi` entries in `Accept`. A valid `q > 0` selects ANSI; missing `q` counts as `1`. Media type and `q` names ignore case. Duplicates use the highest valid `q`.
@@ -388,7 +388,7 @@ See the [data producer reference](https://github.com/vercel-labs/error/blob/main
 
 ## Consuming responses
 
-`fromHttpResponse()` consumes a Web `Response` when it has an error status, an `application/json` content type, and valid `ErrorResponseData`. It derives `statusCode` from the response and reads `x-vercel-id` into `requestId` by default.
+`fromHttpResponse()` consumes a Web `Response`, or any `ResponseLike`, when it has an error status, an `application/json` content type, and valid `ErrorResponseData`. It derives `statusCode` from the response and reads `x-vercel-id` into `requestId` by default.
 
 ```ts
 import { fromHttpResponse } from '@vercel/error/client';
