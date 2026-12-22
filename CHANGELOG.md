@@ -1,5 +1,11 @@
 # @vercel/error
 
+## 0.7.1
+
+### Patch Changes
+
+- Accept structural `RequestLike` and `ResponseLike` shapes so declarations compile without DOM, WebWorker, or Node types.
+
 ## 0.7.0
 
 ### Minor Changes

@@ -6,7 +6,7 @@ import {
 } from '../error-response-data';
 import { formatError } from '../format/index';
 import type { RecognizedVercelError } from '../types';
-import { wantsAnsi, type HeadersLike } from '../wants-ansi';
+import { wantsAnsi, type HeadersLike, type RequestLike } from '../wants-ansi';
 
 /** Public input to `errorResponse()` when no recognized error is available. */
 export interface ErrorResponseInput extends ErrorResponseDataInput {
@@ -17,7 +17,7 @@ export interface ErrorResponseInput extends ErrorResponseDataInput {
 /** Options for format selection and the `onSerialize` callback. */
 export interface ErrorResponseOptions {
   /** Headers for format selection. Defaults to JSON; adds `Vary` when supplied. */
-  readonly request?: Request | HeadersLike;
+  readonly request?: RequestLike | HeadersLike;
 
   /**
    * Receives the same recognized error or explicit input after the response is

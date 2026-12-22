@@ -11,4 +11,4 @@ export type {
   ErrorResponseInput,
   ErrorResponseOptions,
 } from './to-error-response';
-export type { HeadersLike } from './wants-ansi';
+export type { HeadersLike, RequestLike } from './wants-ansi';

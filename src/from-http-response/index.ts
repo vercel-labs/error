@@ -8,6 +8,17 @@ import type { VercelError } from '../vercel-error';
 const DEFAULT_REQUEST_ID_HEADER = 'x-vercel-id';
 
 /**
+ * Response fields that {@link fromHttpResponse} reads. A Web `Response`
+ * satisfies it. `headers.get` must ignore name casing and return `null` when a
+ * header is absent. `json` consumes the body.
+ */
+export interface ResponseLike {
+  readonly status: number;
+  readonly headers: { get(name: string): string | null };
+  json(): Promise<unknown>;
+}
+
+/**
  * Local context added while reconstructing an error from a Web `Response`.
  *
  * `requestIdHeader` defaults to `x-vercel-id`. Pass another header name to
@@ -29,8 +40,9 @@ export type FromHttpResponseOptions = Omit<
  * `application/json` content type, and valid `ErrorResponseData`. A candidate
  * response body is consumed even when its JSON or data shape is invalid. This
  * function does not report the error or create a fallback. Parsing validates
- * fields, not the producer or the authority of its guidance. An invalid custom
- * header name throws the `TypeError` produced by `Headers.get()`.
+ * fields, not the producer or the authority of its guidance. Errors from
+ * `headers.get` propagate. A Web `Response` throws `TypeError` for an invalid
+ * custom header name.
  *
  * @example
  * const error = await fromHttpResponse(response, {
@@ -38,7 +50,7 @@ export type FromHttpResponseOptions = Omit<
  * });
  */
 export async function fromHttpResponse(
-  response: Response,
+  response: ResponseLike,
   options: FromHttpResponseOptions = {},
 ): Promise<VercelError | undefined> {
   if (response.status < 400 || response.status > 599) {

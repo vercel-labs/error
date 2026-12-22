@@ -6,6 +6,11 @@ export interface HeadersLike {
   get(name: string): string | null;
 }
 
+/** Request whose headers {@link wantsAnsi} reads. A Web `Request` satisfies it. */
+export interface RequestLike {
+  readonly headers: HeadersLike;
+}
+
 /**
  * Select ANSI from request headers, in order:
  * - `X-Error-Format`: only the exact value `ansi`.
@@ -16,7 +21,7 @@ export interface HeadersLike {
  * Missing input selects JSON.
  */
 export function wantsAnsi(
-  requestOrHeaders?: Request | HeadersLike | null,
+  requestOrHeaders?: RequestLike | HeadersLike | null,
 ): boolean {
   if (!requestOrHeaders) {
     return false;
@@ -151,14 +156,14 @@ function splitOutsideQuotes(value: string, delimiter: string): string[] {
  * a Request-like object and unwrap its headers. Otherwise assume `input`
  * itself is already a HeadersLike (e.g. `Headers`, `ReadonlyHeaders`).
  */
-function _getHeadersLike(input: Request | HeadersLike): HeadersLike {
+function _getHeadersLike(input: RequestLike | HeadersLike): HeadersLike {
   if (
     'headers' in input &&
     typeof input.headers === 'object' &&
     input.headers !== null &&
-    typeof (input.headers as HeadersLike).get === 'function'
+    typeof input.headers.get === 'function'
   ) {
-    return input.headers as HeadersLike;
+    return input.headers;
   }
   return input as HeadersLike;
 }
