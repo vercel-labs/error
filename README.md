@@ -475,10 +475,10 @@ const errors = createErrors({
 | ------------------------ | ----------------: |
 | **@vercel/error**        |                   |
 | `VercelError`            |             539 B |
-| `createErrors`           |             969 B |
+| `createErrors`           |             966 B |
 | `isVercelError`          |             681 B |
 | `isError`                |              92 B |
-| `isErrorLike`            |              74 B |
+| `isErrorLike`            |              80 B |
 | `hasCode`                |             108 B |
 | `getMessage`             |             174 B |
 | `getRootCause`           |             127 B |
