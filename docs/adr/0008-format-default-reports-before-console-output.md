@@ -1,5 +1,9 @@
 # Format default reports before console output
 
+## Status
+
+Partially superseded by [Keep terminal formatting opt-in](0014-keep-terminal-formatting-opt-in.md). The default report no longer renders a frame. Terminal output stays sanitized, and without a terminal the report passes the error object to `console.error`.
+
 ## Context
 
 Passing a `VercelError` directly to `console.error` invokes host error inspection and bypasses the package's terminal sanitizer.

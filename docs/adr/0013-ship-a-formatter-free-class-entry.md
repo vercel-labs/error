@@ -1,5 +1,9 @@
 # Ship a formatter-free class entry
 
+## Status
+
+Superseded by [Keep terminal formatting opt-in](0014-keep-terminal-formatting-opt-in.md).
+
 ## Context
 
 Root `VercelError#toString()` renders with `formatError`, so every import of the class bundles the terminal formatter. `isVercelError` checks `instanceof` against that class, so it and response data production bundle the formatter too. Browser libraries with tight byte budgets create errors but never print them.

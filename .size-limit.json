@@ -3,13 +3,13 @@
     "name": "VercelError",
     "path": "dist/index.js",
     "import": "{ VercelError }",
-    "limit": "1.8 kB"
+    "limit": "600 B"
   },
   {
     "name": "createErrors",
     "path": "dist/index.js",
     "import": "{ createErrors }",
-    "limit": "2.05 kB"
+    "limit": "1 kB"
   },
   {
     "name": "isVercelError",
@@ -51,13 +51,13 @@
     "name": "fromErrorResponseData",
     "path": "dist/client.js",
     "import": "{ fromErrorResponseData }",
-    "limit": "1.85 kB"
+    "limit": "650 B"
   },
   {
     "name": "fromHttpResponse",
     "path": "dist/client.js",
     "import": "{ fromHttpResponse }",
-    "limit": "2.2 kB"
+    "limit": "1 kB"
   },
   {
     "name": "parseErrorResponseData",

@@ -1,5 +1,11 @@
 # @vercel/error
 
+## 0.8.0
+
+### Minor Changes
+
+- Make terminal formatting opt-in: `VercelError#toString()` returns `VercelError: <message>`, default `report()` writes one sanitized line or the error object instead of a frame, and `@vercel/error/lite` is removed.
+
 ## 0.7.1
 
 ### Patch Changes

@@ -66,7 +66,7 @@ export interface ErrorFactory<
 /**
  * Values shared by every error from {@link createErrors}. `ErrorClass` changes
  * the returned class. `onReport` runs only for `report`; without it, `report`
- * writes a sanitized terminal frame to `console.error`.
+ * writes to `console.error` as {@link createErrors} describes.
  */
 export interface CreateErrorsOptions<
   TCode extends string = string,
@@ -98,8 +98,16 @@ export interface CreateErrorsOptions<
 }
 
 /**
- * Create a typed factory. `create` and `raise` do not report; `report` uses
- * `onReport` or writes a sanitized terminal frame to `console.error`.
+ * Create a typed factory. `create` and `raise` do not report; `report` calls
+ * `onReport` with the error.
+ *
+ * Without `onReport`, `report` writes to `console.error` without the terminal
+ * formatter. When `process.stdout` exists, it writes one sanitized line,
+ * `<name> [<scope>:<code>]: <message>`, omitting absent identity parts and
+ * indenting continuation lines. The line excludes metadata, attributes, and
+ * the stack. Otherwise it writes the error object. For a terminal frame, pass
+ * `onReport: (error) => { console.error(formatError(error)); }` with
+ * `formatError` from `@vercel/error/format`.
  *
  * @example
  * ```ts
