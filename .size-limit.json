@@ -112,11 +112,5 @@
     "path": "dist/format.js",
     "import": "{ link }",
     "limit": "65 B"
-  },
-  {
-    "name": "VercelError (lite)",
-    "path": "dist/lite.js",
-    "import": "{ VercelError }",
-    "limit": "575 B"
   }
 ]

@@ -21,11 +21,6 @@ import {
 } from '@vercel/error/client';
 import { fix, formatError, frame, hint, link } from '@vercel/error/format';
 import {
-  VercelError as LiteVercelError,
-  type RecognizedVercelError as LiteRecognizedVercelError,
-  type VercelErrorOptions as LiteVercelErrorOptions,
-} from '@vercel/error/lite';
-import {
   buildErrorResponseData,
   errorResponse,
   wantsAnsi,
@@ -152,24 +147,6 @@ if (unknownCliError instanceof VercelError) {
   const metadata: ErrorMetadata | undefined = unknownCliError.metadata;
   assert(metadata === undefined, 'local VercelError metadata type changed');
 }
-
-const liteOptions: LiteVercelErrorOptions<'flag_unavailable'> = {
-  code: 'flag_unavailable',
-  public: { message: 'Flags are unavailable.' },
-  scope: 'flags',
-};
-const liteError = new LiteVercelError('LITE_DEV_MESSAGE', liteOptions);
-const liteRecognized: LiteRecognizedVercelError = liteError;
-assert(
-  cliError instanceof LiteVercelError && !(liteError instanceof VercelError),
-  'root VercelError subclasses do not extend lite VercelError',
-);
-const unknownLiteError: unknown = liteRecognized;
-assert(
-  isVercelError(unknownLiteError) &&
-    unknownLiteError.code === 'flag_unavailable',
-  'isVercelError did not narrow a lite VercelError',
-);
 
 function verifyTypeContracts(error: CliError, data: ErrorResponseData): void {
   error.requestId = 'req_123';

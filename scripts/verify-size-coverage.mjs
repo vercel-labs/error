@@ -76,9 +76,9 @@ for (const entry of config) {
   }
 
   const importedName = importMatch[1];
-  if (resultName.replace(/ \(.+\)$/, '') !== importedName) {
+  if (resultName !== importedName) {
     problems.push(
-      `Size Limit result name ${resultName} must match imported export ${importedName}, optionally followed by a parenthesized qualifier`,
+      `Size Limit result name ${resultName} must match imported export ${importedName}`,
     );
   }
 

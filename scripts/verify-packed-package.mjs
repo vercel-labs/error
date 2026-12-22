@@ -91,6 +91,7 @@ async function main() {
       }),
     );
     for (const fixture of [
+      'browser-formatter-free.ts',
       'browser.ts',
       'consumer.ts',
       'tsconfig.browser.json',
@@ -416,26 +417,23 @@ async function verifyBrowserBundle(directory) {
     timeout: 60_000,
   });
 
-  const bundleDirectory = join(directory, 'browser-bundle');
-  const bundleNames = readdirSync(bundleDirectory).filter((name) =>
-    /\.[cm]?js$/.test(name),
+  const bundle = readBrowserBundle(join(directory, 'browser-bundle'));
+  const formatterFreeBundle = readBrowserBundle(
+    join(directory, 'browser-formatter-free-bundle'),
   );
-  if (bundleNames.length !== 1) {
-    throw new Error(
-      `Expected one top-level browser JavaScript file, found ${bundleNames.length}`,
-    );
-  }
-  const [bundleName] = bundleNames;
-  const bundle = readFileSync(join(bundleDirectory, bundleName), 'utf8');
 
-  if (/\bnode:/.test(bundle)) {
-    throw new Error('Browser bundle text matches /\\bnode:/');
-  }
-  if (/\brequire\s*\(/.test(bundle)) {
-    throw new Error('Browser bundle text matches /\\brequire\\s*\\(/');
-  }
-  if (/\bimport\s*\(/.test(bundle)) {
-    throw new Error('Browser bundle text contains a dynamic import');
+  // Positive control: the full fixture imports @vercel/error/format, so each
+  // marker must appear in its bundle before its absence below means anything.
+  // The first matches the region comment for any dist/format* module.
+  for (const marker of ['@vercel/error/dist/format', '╰─▸']) {
+    if (!bundle.includes(marker)) {
+      throw new Error(
+        `Formatter marker ${marker} not found in the full browser bundle; update the marker list`,
+      );
+    }
+    if (formatterFreeBundle.includes(marker)) {
+      throw new Error(`Formatter-free browser bundle contains ${marker}`);
+    }
   }
 
   const nativeBrandCheckAvailable = runInNewContext(
@@ -475,41 +473,69 @@ async function verifyBrowserBundle(directory) {
         "Object.defineProperty(Error, 'isError', { configurable: true, value: undefined, writable: true });",
     },
   ]) {
-    const sandbox = Object.assign(Object.create(null), {
-      __vercelErrorAcceptsTagForgery: scenario.acceptsTagForgery,
-      document: Object.freeze({}),
-      location: Object.freeze({ href: 'https://example.com/' }),
-      navigator: Object.freeze({ userAgent: 'packed-browser-check' }),
-    });
-    sandbox.self = sandbox;
-    sandbox.window = sandbox;
-
-    try {
-      runInNewContext(`${scenario.setup}\n${bundle}`, sandbox, {
-        filename: `vercel-error-browser-${scenario.name}.js`,
-        timeout: 5_000,
+    for (const [fixture, source] of [
+      ['full', bundle],
+      ['formatter-free', formatterFreeBundle],
+    ]) {
+      const sandbox = Object.assign(Object.create(null), {
+        __vercelErrorAcceptsTagForgery: scenario.acceptsTagForgery,
+        document: Object.freeze({}),
+        location: Object.freeze({ href: 'https://example.com/' }),
+        navigator: Object.freeze({ userAgent: 'packed-browser-check' }),
       });
-    } catch (error) {
-      throw new Error(
-        `Browser fixture failed in Node VM scenario "${scenario.name}"`,
-        { cause: error },
-      );
-    }
+      sandbox.self = sandbox;
+      sandbox.window = sandbox;
+      const label = `${fixture} fixture in Node VM scenario "${scenario.name}"`;
 
-    if (sandbox.__vercelErrorBrowserCheckComplete !== true) {
-      throw new Error(
-        `Browser fixture did not complete in Node VM scenario "${scenario.name}"`,
-      );
-    }
-    if (
-      JSON.stringify(sandbox.__vercelErrorRuntimeExportKeys) !==
-      expectedRuntimeExportsJson
-    ) {
-      throw new Error(
-        `Browser-platform bundle runtime export keys do not match the installed package in Node VM scenario "${scenario.name}"`,
-      );
+      try {
+        runInNewContext(`${scenario.setup}\n${source}`, sandbox, {
+          filename: `vercel-error-browser-${fixture}-${scenario.name}.js`,
+          timeout: 5_000,
+        });
+        // oxlint-disable-next-line no-await-in-loop -- each sandbox runs alone
+        await sandbox.__vercelErrorBrowserCheck;
+      } catch (error) {
+        throw new Error(`Browser ${label} failed`, { cause: error });
+      }
+
+      if (sandbox.__vercelErrorBrowserCheckComplete !== true) {
+        throw new Error(`Browser ${label} did not complete`);
+      }
+      if (
+        fixture === 'full' &&
+        JSON.stringify(sandbox.__vercelErrorRuntimeExportKeys) !==
+          expectedRuntimeExportsJson
+      ) {
+        throw new Error(
+          `Browser-platform bundle runtime export keys do not match the installed package in Node VM scenario "${scenario.name}"`,
+        );
+      }
     }
   }
+}
+
+function readBrowserBundle(bundleDirectory) {
+  const bundleNames = readdirSync(bundleDirectory).filter((name) =>
+    /\.[cm]?js$/.test(name),
+  );
+  if (bundleNames.length !== 1) {
+    throw new Error(
+      `Expected one top-level browser JavaScript file in ${bundleDirectory}, found ${bundleNames.length}`,
+    );
+  }
+  const [bundleName] = bundleNames;
+  const bundle = readFileSync(join(bundleDirectory, bundleName), 'utf8');
+
+  if (/\bnode:/.test(bundle)) {
+    throw new Error('Browser bundle text matches /\\bnode:/');
+  }
+  if (/\brequire\s*\(/.test(bundle)) {
+    throw new Error('Browser bundle text matches /\\brequire\\s*\\(/');
+  }
+  if (/\bimport\s*\(/.test(bundle)) {
+    throw new Error('Browser bundle text contains a dynamic import');
+  }
+  return bundle;
 }
 
 await main();
