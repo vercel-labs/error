@@ -123,7 +123,6 @@ describe('createErrors', () => {
     ])(
       'writes one terminal line for scope %s and code %s by default',
       (scope, code, expected) => {
-        vi.stubGlobal('process', { stdout: {} });
         const spy = vi.spyOn(console, 'error').mockImplementation(() => {
           // no-op
         });
@@ -142,24 +141,54 @@ describe('createErrors', () => {
       },
     );
 
-    it('contains terminal controls and continuation lines by default', () => {
-      vi.stubGlobal('process', { stdout: {} });
+    it('contains terminal controls and continuation lines without calling toString', () => {
+      class HostileError extends VercelError {
+        override toString(): string {
+          throw new Error(`${this.name}.toString must not run`);
+        }
+      }
       const spy = vi.spyOn(console, 'error').mockImplementation(() => {
         // no-op
       });
-      const errors = createErrors({ scope: 'pay\x1b[2Jments' });
-
-      errors.report('failed\x1b[31m red\x1b[0m\r\nforged\u2028line\n\tdetail', {
-        code: 'time\x07out',
+      const errors = createErrors({
+        ErrorClass: HostileError,
+        scope: 'pay\x1b[2Jments',
       });
 
+      errors.report(
+        'failed\x1b[31m red\x1b[0m\x1b]52;c;payload\x1b\\\r\nforged\u2028line\n\tdetail',
+        { code: 'time\x07out' },
+      );
+
+      expect(spy).toHaveBeenCalledOnce();
       expect(spy).toHaveBeenCalledWith(
         'VercelError [payments:timeout]: failed red\n  forgedline\n  \tdetail',
       );
     });
 
-    it('writes the original error object when no terminal is present', () => {
-      vi.stubGlobal('process', undefined);
+    it.each([
+      ['a process stub without stdout', { env: {} }],
+      ['no process', undefined],
+    ])('writes the sanitized line with %s and no document', (_, process) => {
+      vi.stubGlobal('process', process);
+      const spy = vi.spyOn(console, 'error').mockImplementation(() => {
+        // no-op
+      });
+      const errors = createErrors({ scope: 'edge' });
+
+      errors.report('failed\x1b[31m\nforged', {
+        code: 'unavailable',
+        metadata: { secret: 'metadata' },
+      });
+
+      expect(spy).toHaveBeenCalledOnce();
+      expect(spy).toHaveBeenCalledWith(
+        'VercelError [edge:unavailable]: failed\n  forged',
+      );
+    });
+
+    it('writes the original error object in a browser page', () => {
+      vi.stubGlobal('document', {});
       const spy = vi.spyOn(console, 'error').mockImplementation(() => {
         // no-op
       });
@@ -171,35 +200,6 @@ describe('createErrors', () => {
 
       expect(spy).toHaveBeenCalledOnce();
       expect(spy.mock.calls[0]?.[0]).toBe(error);
-    });
-
-    it('sanitizes default output without calling a subclass toString override', () => {
-      const ESC = '\x1b';
-      vi.stubGlobal('process', {
-        env: { NO_COLOR: '1' },
-        stdout: { isTTY: false },
-      });
-      class HostileError extends VercelError {
-        override toString(): string {
-          throw new Error(`${this.name}.toString must not run`);
-        }
-      }
-      const spy = vi.spyOn(console, 'error').mockImplementation(() => {
-        // no-op
-      });
-      const errors = createErrors({ ErrorClass: HostileError });
-
-      errors.report(
-        `failed${ESC}[31mred${ESC}[0m${ESC}]52;c;payload${ESC}\\end\nforged`,
-      );
-
-      expect(spy).toHaveBeenCalledOnce();
-      const output = spy.mock.calls[0]?.[0];
-      expect(output).toBeTypeOf('string');
-      expect(output).not.toContain(ESC);
-      expect(output).not.toContain('payload');
-      expect(output).not.toMatch(/\nforged$/);
-      spy.mockRestore();
     });
 
     it('creates the error before calling onReport', () => {

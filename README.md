@@ -189,7 +189,7 @@ The factory always returns three methods:
 | `raise(message, options?)`  | Create and throw                                       |
 | `report(message, options?)` | Create, call `onReport`, then return the same instance |
 
-Without `onReport`, `report()` writes to `console.error` without the terminal formatter. When `process.stdout` exists, it writes one sanitized line, such as `VercelError [payments:timeout]: Request timed out`, and omits absent scope or code. Every continuation line is indented, so a message can't fake a new log line. The line never includes metadata, attributes, or the stack. Elsewhere, such as in browsers, it passes the error object for devtools to inspect. To keep the full frame, see [Migrating to 0.8](#migrating-to-08). `create()` and `raise()` never report, which leaves the operation boundary responsible for recording thrown errors once.
+Without `onReport`, `report()` writes to `console.error` without the terminal formatter. In a browser page (`document` is defined), it passes the error object for devtools to inspect. Everywhere else, including Node, Edge sandboxes, and Workers, it writes one sanitized line, such as `VercelError [payments:timeout]: Request timed out`, and omits absent scope or code. Every continuation line is indented, so a message can't fake a new log line. The line never includes metadata, attributes, or the stack. To keep the full frame, see [Migrating to 0.8](#migrating-to-08). `create()` and `raise()` never report, which leaves the operation boundary responsible for recording thrown errors once.
 
 `onReport` receives the original error, is synchronous, and returns `undefined`. A synchronous callback exception propagates and replaces the error that `report()` would have returned. Async callbacks are rejected by TypeScript. The callback may expose PII or confidential developer prose; reporter integrations must allowlist or scrub data before transmission.
 
@@ -445,11 +445,11 @@ Tagged matches do not prove the producer is trusted. Their metadata and attribut
 
 `@vercel/error` no longer bundles the terminal formatter unless you import `@vercel/error/format`. There is one `VercelError` class, so every error from `createErrors`, `fromErrorResponseData`, and `fromHttpResponse` is `instanceof VercelError` in every runtime.
 
-| Change                                                                                 | Migration                                                          |
-| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| `String(error)` and `${error}` return `VercelError: <message>` instead of a frame      | Call `formatError(error)` from `@vercel/error/format`              |
-| Default `report()` writes one sanitized line on servers and the error object elsewhere | Pass `onReport: (error) => { console.error(formatError(error)); }` |
-| `@vercel/error/lite` is removed                                                        | Import `VercelError` from `@vercel/error`                          |
+| Change                                                                              | Migration                                                          |
+| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `String(error)` and `${error}` return `VercelError: <message>` instead of a frame   | Call `formatError(error)` from `@vercel/error/format`              |
+| Default `report()` writes one sanitized line, or the error object in a browser page | Pass `onReport: (error) => { console.error(formatError(error)); }` |
+| `@vercel/error/lite` is removed                                                     | Import `VercelError` from `@vercel/error`                          |
 
 ```ts
 import { createErrors } from '@vercel/error';

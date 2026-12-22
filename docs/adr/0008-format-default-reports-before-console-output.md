@@ -2,7 +2,7 @@
 
 ## Status
 
-Partially superseded by [Keep terminal formatting opt-in](0014-keep-terminal-formatting-opt-in.md). The default report no longer renders a frame. Terminal output stays sanitized, and without a terminal the report passes the error object to `console.error`.
+Partially superseded by [Keep terminal formatting opt-in](0014-keep-terminal-formatting-opt-in.md). The default report no longer renders a frame. Output stays sanitized everywhere except a browser page, where the report passes the error object to `console.error`.
 
 ## Context
 

@@ -21,7 +21,7 @@ function resolveDocsUrl<TCode extends string>(
 }
 
 function reportToConsole(error: VercelError): undefined {
-  if (!(globalThis as { process?: { stdout?: unknown } }).process?.stdout) {
+  if (typeof document !== 'undefined') {
     console.error(error);
     return;
   }
@@ -101,11 +101,11 @@ export interface CreateErrorsOptions<
  * Create a typed factory. `create` and `raise` do not report; `report` calls
  * `onReport` with the error.
  *
- * Without `onReport`, `report` writes to `console.error` without the terminal
- * formatter. When `process.stdout` exists, it writes one sanitized line,
- * `<name> [<scope>:<code>]: <message>`, omitting absent identity parts and
- * indenting continuation lines. The line excludes metadata, attributes, and
- * the stack. Otherwise it writes the error object. For a terminal frame, pass
+ * Without `onReport`, `report` writes to `console.error`. In a browser page
+ * (`document` is defined), it writes the error object. Everywhere else, it
+ * writes one sanitized line, `<name> [<scope>:<code>]: <message>`, omitting
+ * absent identity parts and indenting continuation lines. The line excludes
+ * metadata, attributes, and the stack. For a terminal frame, pass
  * `onReport: (error) => { console.error(formatError(error)); }` with
  * `formatError` from `@vercel/error/format`.
  *
