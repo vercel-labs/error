@@ -89,15 +89,8 @@ export class VercelError<TCode extends string = string> extends Error {
     this.metadata = options.metadata;
     this.attributes = options.attributes;
 
-    Object.defineProperty(this, VERCEL_ERROR_TAG, {
-      configurable: false,
-      enumerable: false,
-      value: true,
-      writable: false,
-    });
+    Object.defineProperty(this, VERCEL_ERROR_TAG, { value: true });
   }
-
-  private static readonly JSON_EXCLUDE = new Set(['name', 'cause']);
 
   /**
    * Object used by `JSON.stringify`. Includes `name`, `message`, `stack`, and
@@ -112,7 +105,7 @@ export class VercelError<TCode extends string = string> extends Error {
       ...Object.fromEntries(
         Object.entries(this).filter(
           ([key, value]) =>
-            !VercelError.JSON_EXCLUDE.has(key) && value !== undefined,
+            key !== 'name' && key !== 'cause' && value !== undefined,
         ),
       ),
     };
