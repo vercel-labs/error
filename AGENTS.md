@@ -10,7 +10,7 @@ Software branches on stable `scope` and `code` values, including those in `Error
 
 Read [`CONTEXT.md`](CONTEXT.md) before naming or changing error-contract concepts. Read the accepted decisions and format rules in [`docs/adr/`](docs/adr/README.md) before changing disclosure, response seams, module ownership, or cross-realm recognition.
 
-- `src/index.ts`, `client.ts`, `server.ts`, and `format.ts` are the designated public entry modules.
+- `src/index.ts`, `client.ts`, `server.ts`, `format.ts`, and `lite.ts` are the designated public entry modules.
 - `src/vercel-error/` owns authored error fields, mutability, the stable tag, Error subclass behavior, and diagnostic `toJSON()`.
 - `src/error-response-data/` alone builds and parses client-facing data, then reconstructs errors from it.
 - `src/to-error-response/` owns server response status validation, headers, and `onSerialize` ordering. `src/wants-ansi/` implements the content negotiation it consumes.
@@ -29,6 +29,7 @@ Keep feature implementations in `src/<feature>/index.ts` with colocated `index.s
 - Keep every module isomorphic: the same code runs in browsers, workers, edge runtimes, and Node. Feature-detect newer builtins with a documented fallback instead of requiring them.
 - Keep public entry modules independent. A public entry module never imports another public entry module.
 - `vercel-error` never imports response data, either HTTP response module, the client entry, or the server entry.
+- The lite class in `src/vercel-error/lite.ts` never imports `format`. Only root `VercelError` adds the formatter, through `toString()`.
 - `format` never imports the class, response data, or either HTTP response module at runtime.
 - `error-response-data` never imports a public entry module or either HTTP response module.
 - The server response module reads symbol-recognized values as data and never invokes their methods.

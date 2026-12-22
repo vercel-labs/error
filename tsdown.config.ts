@@ -9,6 +9,7 @@ export default defineConfig({
     client: 'src/client.ts',
     format: 'src/format.ts',
     index: 'src/index.ts',
+    lite: 'src/lite.ts',
     server: 'src/server.ts',
   },
   fixedExtension: false,
