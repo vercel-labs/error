@@ -1,7 +1,6 @@
 import * as root from '@vercel/error';
 import * as client from '@vercel/error/client';
 import * as format from '@vercel/error/format';
-import * as lite from '@vercel/error/lite';
 import * as server from '@vercel/error/server';
 
 function assert(condition: unknown, message: string): asserts condition {
@@ -19,7 +18,6 @@ const runtimeExports = {
   '.': root,
   './client': client,
   './format': format,
-  './lite': lite,
   './server': server,
 };
 (
@@ -55,25 +53,6 @@ const error = new root.VercelError('DEV_MESSAGE', {
 });
 
 const data: server.ErrorResponseData = server.buildErrorResponseData(error);
-const liteError = new lite.VercelError('LITE_DEV_MESSAGE', {
-  code: 'flag_unavailable',
-  public: { message: 'Flags are unavailable.' },
-  scope: 'flags',
-});
-assert(
-  error instanceof lite.VercelError &&
-    !(liteError instanceof root.VercelError) &&
-    root.isVercelError(liteError) &&
-    liteError.toString() === 'VercelError: LITE_DEV_MESSAGE',
-  'browser bundle lite VercelError lost recognition or its shared class',
-);
-const liteData = server.buildErrorResponseData(liteError);
-assert(
-  liteData.error.code === 'flag_unavailable' &&
-    liteData.error.message === 'Flags are unavailable.' &&
-    !JSON.stringify(liteData).includes('LITE_DEV_MESSAGE'),
-  'browser bundle could not build response data from lite VercelError',
-);
 const dataInput: server.ErrorResponseDataInput = {
   public: { message: 'Explicit data input' },
 };
@@ -87,6 +66,12 @@ const parsedData = client.parseErrorResponseData(
 );
 assert(parsedData, 'browser bundle could not parse produced data');
 const dataError = client.fromErrorResponseData(parsedData);
+assert(
+  dataError instanceof root.VercelError &&
+    root.createErrors({ scope: 'browser' }).create('failed') instanceof
+      root.VercelError,
+  'browser bundle constructed an error that is not instanceof VercelError',
+);
 assert(
   dataError.code === 'unavailable' &&
     dataError.scope === 'github' &&

@@ -254,51 +254,15 @@ describe('VercelError', () => {
   });
 
   describe('toString', () => {
-    it('renders error prefix, name, and message', () => {
-      const error = new VercelError('something failed');
-      const str = error.toString();
-      expect(str).toContain('error:');
-      expect(str).toContain('VercelError');
-      expect(str).toContain('something failed');
-    });
-
-    it('includes scope and code when both present', () => {
-      const error = new VercelError('failed', {
-        code: 'rate_limited',
-        scope: 'auth',
+    it('uses the inherited Error toString()', () => {
+      const error = new VercelError('Flag update failed', {
+        code: 'bad_input',
+        hint: 'Check the flag key',
+        scope: 'flags',
       });
-      expect(error.toString()).toContain('VercelError [auth:rate_limited]');
-    });
 
-    it('includes only scope when code is absent', () => {
-      const error = new VercelError('failed', { scope: 'auth' });
-      expect(error.toString()).toContain('VercelError [auth]');
-    });
-
-    it('includes only code when scope is absent', () => {
-      const error = new VercelError('failed', { code: 'rate_limited' });
-      expect(error.toString()).toContain('VercelError [rate_limited]');
-    });
-
-    it('renders context fields', () => {
-      const error = new VercelError('failed', {
-        fix: 'Use exponential backoff',
-        hint: 'Try using exponential backoff',
-        link: 'https://docs.example.com/rate-limits',
-        reason: 'Too many requests',
-      });
-      const str = error.toString();
-      expect(str).toContain('Too many requests');
-      expect(str).toContain('hint: Try using');
-      expect(str).toContain('fix: Use exponential backoff');
-      expect(str).toContain('read more: https://docs.example.com/rate-limits');
-    });
-
-    it('omits context fields when not set', () => {
-      const error = new VercelError('simple error');
-      const str = error.toString();
-      expect(str).toContain('VercelError');
-      expect(str).toContain('simple error');
+      expect(error.toString()).toBe('VercelError: Flag update failed');
+      expect(error.toString()).toBe(Error.prototype.toString.call(error));
     });
   });
 });

@@ -1,6 +1,6 @@
 {
   "name": "@vercel/error",
-  "version": "0.7.1",
+  "version": "0.8.0",
   "description": "A small error contract with stable identity, client-safe responses, and terminal formatting",
   "license": "MIT",
   "author": "Vercel",
@@ -62,10 +62,6 @@
     "./format": {
       "types": "./dist/format.d.ts",
       "default": "./dist/format.js"
-    },
-    "./lite": {
-      "types": "./dist/lite.d.ts",
-      "default": "./dist/lite.js"
     }
   },
   "engines": {

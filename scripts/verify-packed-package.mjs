@@ -93,6 +93,7 @@ async function main() {
     for (const fixture of [
       'browser.ts',
       'consumer.ts',
+      'formatter-free.ts',
       'tsconfig.browser.json',
       'tsconfig.no-web-globals.json',
       'tsdown.browser.config.mjs',
@@ -361,49 +362,72 @@ function verifyBuiltImports(distDirectory) {
 
 function verifyTreeShaking(directory) {
   const tsdown = join(packageRoot, 'node_modules', '.bin', 'tsdown');
-  execFileSync(
-    tsdown,
-    [
-      'utility.ts',
-      '--no-config',
-      '--format',
-      'esm',
-      '--out-dir',
-      'tree-shaken',
-      '--logLevel',
-      'error',
-    ],
-    { cwd: directory, stdio: 'inherit' },
-  );
-
-  const bundleDirectory = join(directory, 'tree-shaken');
-  const bundleName = readdirSync(bundleDirectory).find((name) =>
-    /\.[cm]?js$/.test(name),
-  );
-  if (!bundleName) throw new Error('tsdown did not emit a utility bundle');
-  const bundle = readFileSync(join(bundleDirectory, bundleName), 'utf8');
 
   // Positive control: each forbidden marker must exist in the installed
   // package, so a rename or rewording fails this check loudly instead of
   // letting the absence assertions below pass while asserting nothing.
-  const installedDist = join(directory, 'node_modules/@vercel/error/dist');
+  const installedPackageRoot = join(directory, 'node_modules/@vercel/error');
+  const installedDist = join(installedPackageRoot, 'dist');
   const installedSource = readdirSync(installedDist)
     .filter((name) => /\.[cm]?js$/.test(name))
     .map((name) => readFileSync(join(installedDist, name), 'utf8'))
     .join('\n');
-  for (const forbidden of [
-    'VercelError',
-    'An error occurred.',
-    'formatError',
-    'buildErrorResponseData',
+  // npm records the tarball as a dependency, which tsdown leaves external
+  // unless every package subpath is named.
+  const bundlePackage = Object.keys(
+    JSON.parse(readFileSync(join(installedPackageRoot, 'package.json'), 'utf8'))
+      .exports,
+  ).flatMap((subpath) => [
+    '--deps.alwaysBundle',
+    `@vercel/error${subpath.slice(1)}`,
+  ]);
+
+  for (const { entry, forbidden } of [
+    {
+      entry: 'utility.ts',
+      forbidden: [
+        'VercelError',
+        'An error occurred.',
+        'formatError',
+        'buildErrorResponseData',
+      ],
+    },
+    // Markers that appear only in the terminal formatter.
+    { entry: 'formatter-free.ts', forbidden: ['╰─▸', 'NO_COLOR'] },
   ]) {
-    if (!installedSource.includes(forbidden)) {
-      throw new Error(
-        `Tree-shaking marker ${forbidden} not found in the installed package; update the marker list`,
-      );
-    }
-    if (bundle.includes(forbidden)) {
-      throw new Error(`Tree-shaken utility bundle contains ${forbidden}`);
+    const outDir = join('tree-shaken', entry.replace(/\.ts$/, ''));
+    execFileSync(
+      tsdown,
+      [
+        entry,
+        '--no-config',
+        '--format',
+        'esm',
+        '--out-dir',
+        outDir,
+        '--logLevel',
+        'error',
+        ...bundlePackage,
+      ],
+      { cwd: directory, stdio: 'inherit' },
+    );
+
+    const bundleDirectory = join(directory, outDir);
+    const bundleName = readdirSync(bundleDirectory).find((name) =>
+      /\.[cm]?js$/.test(name),
+    );
+    if (!bundleName) throw new Error(`tsdown did not emit a ${entry} bundle`);
+    const bundle = readFileSync(join(bundleDirectory, bundleName), 'utf8');
+
+    for (const marker of forbidden) {
+      if (!installedSource.includes(marker)) {
+        throw new Error(
+          `Tree-shaking marker ${marker} not found in the installed package; update the marker list`,
+        );
+      }
+      if (bundle.includes(marker)) {
+        throw new Error(`Tree-shaken ${entry} bundle contains ${marker}`);
+      }
     }
   }
 }

@@ -1,3 +1,4 @@
+import { sanitize } from '../_internal';
 import type { VercelErrorLike } from '../types';
 
 /**
@@ -142,25 +143,6 @@ function resolveFormat(format: ErrorFormat): FormatCapabilities {
     default:
       return detectFormat();
   }
-}
-
-/* oxlint-disable no-control-regex -- intentional terminal control-char matching */
-const ANSI_ESCAPE =
-  /\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07\x1b]*(?:\x07|\x1b\\)?|[@-Z\\-_])/g;
-const CONTROL_CHARS = /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u2028\u2029]/g;
-/* oxlint-enable no-control-regex */
-
-/**
- * Remove terminal controls and Unicode line separators, normalize CRLF, and
- * remove bare carriage returns. Tabs and line feeds remain useful and are
- * contained during physical framing.
- */
-function sanitize(text: string): string {
-  return text
-    .replace(ANSI_ESCAPE, '')
-    .replace(CONTROL_CHARS, '')
-    .replace(/\r\n/g, '\n')
-    .replace(/\r/g, '');
 }
 
 const ANSI = {

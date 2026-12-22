@@ -1,4 +1,4 @@
-import { formatError } from '../format/index';
+import { sanitize } from '../_internal';
 import type {
   ErrorAttributes,
   ErrorMetadata,
@@ -18,6 +18,16 @@ function resolveDocsUrl<TCode extends string>(
   if (!docsBaseUrl) return undefined;
   if (typeof docsBaseUrl === 'function') return docsBaseUrl(code);
   return `${docsBaseUrl.replace(/\/+$/, '')}/${code}`;
+}
+
+function reportToConsole(error: VercelError): undefined {
+  if (typeof document !== 'undefined') {
+    console.error(error);
+    return;
+  }
+  const identity = [error.scope, error.code].filter(Boolean).join(':');
+  const line = `${error.name}${identity ? ` [${identity}]` : ''}: ${error.message}`;
+  console.error(sanitize(line).replace(/\n/g, '\n  '));
 }
 
 /**
@@ -56,7 +66,7 @@ export interface ErrorFactory<
 /**
  * Values shared by every error from {@link createErrors}. `ErrorClass` changes
  * the returned class. `onReport` runs only for `report`; without it, `report`
- * writes a sanitized terminal frame to `console.error`.
+ * writes to `console.error` as {@link createErrors} describes.
  */
 export interface CreateErrorsOptions<
   TCode extends string = string,
@@ -88,8 +98,16 @@ export interface CreateErrorsOptions<
 }
 
 /**
- * Create a typed factory. `create` and `raise` do not report; `report` uses
- * `onReport` or writes a sanitized terminal frame to `console.error`.
+ * Create a typed factory. `create` and `raise` do not report; `report` calls
+ * `onReport` with the error.
+ *
+ * Without `onReport`, `report` calls `console.error`. In a browser page,
+ * where `document` is defined, it passes the error object. Elsewhere it passes
+ * one sanitized line, `<name> [<scope>:<code>]: <message>`. The line leaves
+ * out an absent scope or code, indents continuation lines, and excludes
+ * metadata, attributes, and the stack. For a terminal frame, pass
+ * `onReport: (error) => { console.error(formatError(error)); }` with
+ * `formatError` from `@vercel/error/format`.
  *
  * @example
  * ```ts
@@ -134,11 +152,7 @@ export function createErrors<
 ): ErrorFactory<TCode, TError> {
   const ErrorClass = (options.ErrorClass ??
     VercelError) as VercelErrorConstructor<TCode, TError>;
-  const onReport =
-    options.onReport ??
-    ((error: TError): undefined => {
-      console.error(formatError(error, { format: 'auto' }));
-    });
+  const onReport = options.onReport ?? reportToConsole;
 
   function create(
     message: string,

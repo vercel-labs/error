@@ -62,7 +62,6 @@ Installing the npm package does not activate the skill.
 | `@vercel/error/client` | `fromHttpResponse`, `parseErrorResponseData`, `fromErrorResponseData`, `ErrorResponseData`, `ResponseLike`, and option types                                                                       |
 | `@vercel/error/server` | `buildErrorResponseData`, `errorResponse`, `wantsAnsi`, `ErrorResponseDataInput`, `ErrorResponseData`, `ErrorResponseInput`, `ErrorResponse`, `ErrorResponseOptions`, `HeadersLike`, `RequestLike` |
 | `@vercel/error/format` | `formatError`, `frame`, `hint`, `fix`, `link`, format and section types                                                                                                                            |
-| `@vercel/error/lite`   | `VercelError` without the terminal formatter, and the shared contract types                                                                                                                        |
 
 ## Error contract
 
@@ -84,7 +83,7 @@ Both fields are sent to clients. A code like `admin_key_invalid` reveals that th
 
 ### Developer context
 
-The constructor `message` and optional `reason`, `hint`, `fix`, and `link` are developer-facing diagnostics. They are readonly after construction and appear in root `VercelError#toString()` and diagnostic `toJSON()` output.
+The constructor `message` and optional `reason`, `hint`, `fix`, and `link` are developer-facing diagnostics. They are readonly after construction and appear in `formatError()` frames and diagnostic `toJSON()` output.
 
 | Field     | Meaning                                          |
 | --------- | ------------------------------------------------ |
@@ -190,7 +189,23 @@ The factory always returns three methods:
 | `raise(message, options?)`  | Create and throw                                       |
 | `report(message, options?)` | Create, call `onReport`, then return the same instance |
 
-Without `onReport`, `report()` formats a sanitized terminal frame and passes that string to `console.error`. The default output omits raw stack inspection and enumerable diagnostics. `create()` and `raise()` never report, which leaves the operation boundary responsible for recording thrown errors once.
+Without `onReport`, `report()` calls `console.error`. In a browser page, where `document` is defined, it passes the error object. Elsewhere it passes one sanitized line, such as `VercelError [payments:timeout]: Request timed out`. The line leaves out an absent scope or code and indents continuation lines. It never includes metadata, attributes, or the stack.
+
+To print a terminal frame instead, pass `formatError` in `onReport`:
+
+```ts
+import { createErrors } from '@vercel/error';
+import { formatError } from '@vercel/error/format';
+
+const errors = createErrors({
+  scope: 'database',
+  onReport: (error) => {
+    console.error(formatError(error));
+  },
+});
+```
+
+`create()` and `raise()` never report, which leaves the operation boundary responsible for recording thrown errors once.
 
 `onReport` receives the original error, is synchronous, and returns `undefined`. A synchronous callback exception propagates and replaces the error that `report()` would have returned. Async callbacks are rejected by TypeScript. The callback may expose PII or confidential developer prose; reporter integrations must allowlist or scrub data before transmission.
 
@@ -228,7 +243,7 @@ A custom `TError` type argument requires its matching `ErrorClass`. Omitting `Er
 
 ## Formatting
 
-Root `VercelError#toString()` delegates to `formatError(error, { format: 'auto' })`. See [Browser bundles without the formatter](#browser-bundles-without-the-formatter) for the `VercelError` without it. Import `formatError` from `@vercel/error/format` when a caller needs an explicit preset.
+`VercelError#toString()` returns `VercelError: <message>`. Call `formatError` from `@vercel/error/format` to render a terminal frame. The formatter is in the bundle only when you import `@vercel/error/format` or `errorResponse()`.
 
 | Preset  | Tree connectors | ANSI color | Reads ambient state |
 | ------- | --------------- | ---------- | ------------------- |
@@ -442,26 +457,6 @@ All utilities below are exported from `@vercel/error`:
 
 Tagged matches do not prove the producer is trusted. Their metadata and attributes remain `unknown`. Use `instanceof VercelError` before calling class methods or relying on typed local diagnostics.
 
-## Browser bundles without the formatter
-
-Root `VercelError` bundles the terminal formatter for `toString()`. Import `VercelError` from `@vercel/error/lite` when browser code must create recognized errors but never prints them:
-
-```ts
-import { VercelError } from '@vercel/error/lite';
-
-throw new VercelError('Flag request failed', {
-  code: 'flag_unavailable',
-  scope: 'flags',
-  public: { message: 'Could not load feature flags.' },
-});
-```
-
-The lite class has the same constructor, fields, `public` validation, `toJSON()`, and recognition tag as root `VercelError`. Its `toString()` is the inherited `Error` one and returns `VercelError: <message>`.
-
-Root `VercelError` extends the lite class. A root instance is `instanceof` both classes. A lite instance is not `instanceof` root `VercelError`, so recognize either with `isVercelError()`. `buildErrorResponseData()` and `errorResponse()` produce the same output for both.
-
-`isVercelError` and `buildErrorResponseData` do not bundle the formatter. `createErrors`, `fromErrorResponseData`, and `fromHttpResponse` still bundle it, because they construct root `VercelError`.
-
 ## Bundle size
 
 [Size Limit](https://github.com/ai/size-limit) measures the minified, Brotli-compressed bundle produced when only one runtime export is imported from the built package, including the code it depends on. CI enforces a separate budget for every runtime export.
@@ -473,21 +468,21 @@ Root `VercelError` extends the lite class. A root instance is `instanceof` both 
 | Entry point or export    | Size (min+brotli) |
 | ------------------------ | ----------------: |
 | **@vercel/error**        |                   |
-| `VercelError`            |           1.67 kB |
-| `createErrors`           |           1.88 kB |
-| `isVercelError`          |             684 B |
-| `isError`                |             108 B |
-| `isErrorLike`            |              74 B |
+| `VercelError`            |             539 B |
+| `createErrors`           |             966 B |
+| `isVercelError`          |             681 B |
+| `isError`                |              92 B |
+| `isErrorLike`            |              80 B |
 | `hasCode`                |             108 B |
 | `getMessage`             |             174 B |
 | `getRootCause`           |             127 B |
 | **@vercel/error/client** |                   |
-| `fromErrorResponseData`  |           1.73 kB |
-| `fromHttpResponse`       |           2.04 kB |
+| `fromErrorResponseData`  |             605 B |
+| `fromHttpResponse`       |             919 B |
 | `parseErrorResponseData` |             362 B |
 | **@vercel/error/server** |                   |
 | `buildErrorResponseData` |           1.07 kB |
-| `errorResponse`          |           2.85 kB |
+| `errorResponse`          |           2.84 kB |
 | `wantsAnsi`              |             505 B |
 | **@vercel/error/format** |                   |
 | `formatError`            |            1.2 kB |
@@ -495,7 +490,5 @@ Root `VercelError` extends the lite class. A root instance is `instanceof` both 
 | `hint`                   |              52 B |
 | `fix`                    |              51 B |
 | `link`                   |              51 B |
-| **@vercel/error/lite**   |                   |
-| `VercelError`            |             528 B |
 
 <!-- SIZE-TABLE:END -->

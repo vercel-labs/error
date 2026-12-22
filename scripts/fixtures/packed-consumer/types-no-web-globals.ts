@@ -1,7 +1,6 @@
 import { VercelError } from '@vercel/error';
 import { fromHttpResponse } from '@vercel/error/client';
 import { formatError } from '@vercel/error/format';
-import { VercelError as LiteVercelError } from '@vercel/error/lite';
 import { errorResponse, wantsAnsi } from '@vercel/error/server';
 
 const error = new VercelError('Failed');
@@ -18,4 +17,3 @@ export const reconstructed = fromHttpResponse({
   json: async () => ({ error: { message: 'Failed' } }),
 });
 export const text: string = formatError(error, { format: 'plain' });
-export const lite = new LiteVercelError('Failed', { code: 'failed' });

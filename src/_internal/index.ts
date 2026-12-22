@@ -30,6 +30,20 @@ type MutablePublicErrorDetails = {
   -readonly [K in keyof PublicErrorDetails]?: PublicErrorDetails[K];
 } & { message: string };
 
+/* oxlint-disable no-control-regex -- intentional terminal control-char matching */
+const ANSI_ESCAPE =
+  /\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07\x1b]*(?:\x07|\x1b\\)?|[@-Z\\-_])/g;
+const CONTROL_CHARS = /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u2028\u2029]/g;
+/* oxlint-enable no-control-regex */
+
+export function sanitize(text: string): string {
+  return text
+    .replace(ANSI_ESCAPE, '')
+    .replace(CONTROL_CHARS, '')
+    .replace(/\r\n/g, '\n')
+    .replace(/\r/g, '');
+}
+
 /**
  * Copy known public fields, reading each once. Requires a nonblank `message`,
  * drops blank details, and rejects other invalid values.

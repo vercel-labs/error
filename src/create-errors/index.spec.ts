@@ -111,27 +111,37 @@ describe('createErrors', () => {
       expect(onReport).toHaveBeenCalledWith(error);
     });
 
-    it('defaults to a formatted string when no reporter is provided', () => {
-      const spy = vi.spyOn(console, 'error').mockImplementation(() => {
-        // no-op
-      });
-      const errors = createErrors({ scope: 'fallback' });
-      const error = errors.report('something broke');
+    it.each([
+      [
+        'payments',
+        'timeout',
+        'VercelError [payments:timeout]: Request timed out',
+      ],
+      ['payments', undefined, 'VercelError [payments]: Request timed out'],
+      [undefined, 'timeout', 'VercelError [timeout]: Request timed out'],
+      [undefined, undefined, 'VercelError: Request timed out'],
+    ])(
+      'writes one terminal line for scope %s and code %s by default',
+      (scope, code, expected) => {
+        const spy = vi.spyOn(console, 'error').mockImplementation(() => {
+          // no-op
+        });
+        const errors = createErrors({ scope });
 
-      expect(error).toBeInstanceOf(VercelError);
-      expect(spy).toHaveBeenCalledOnce();
-      expect(spy).toHaveBeenCalledWith(
-        expect.stringContaining('something broke'),
-      );
-      spy.mockRestore();
-    });
+        const error = errors.report('Request timed out', {
+          attributes: { region: 'iad1' },
+          code,
+          hint: 'Check service health',
+          metadata: { attempt: 3 },
+        });
 
-    it('sanitizes default output without calling a subclass toString override', () => {
-      const ESC = '\x1b';
-      vi.stubGlobal('process', {
-        env: { NO_COLOR: '1' },
-        stdout: { isTTY: false },
-      });
+        expect(error).toBeInstanceOf(VercelError);
+        expect(spy).toHaveBeenCalledOnce();
+        expect(spy).toHaveBeenCalledWith(expected);
+      },
+    );
+
+    it('contains terminal controls and continuation lines without calling toString', () => {
       class HostileError extends VercelError {
         override toString(): string {
           throw new Error(`${this.name}.toString must not run`);
@@ -140,19 +150,56 @@ describe('createErrors', () => {
       const spy = vi.spyOn(console, 'error').mockImplementation(() => {
         // no-op
       });
-      const errors = createErrors({ ErrorClass: HostileError });
+      const errors = createErrors({
+        ErrorClass: HostileError,
+        scope: 'pay\x1b[2Jments',
+      });
 
       errors.report(
-        `failed${ESC}[31mred${ESC}[0m${ESC}]52;c;payload${ESC}\\end\nforged`,
+        'failed\x1b[31m red\x1b[0m\x1b]52;c;payload\x1b\\\r\nforged\u2028line\n\tdetail',
+        { code: 'time\x07out' },
       );
 
       expect(spy).toHaveBeenCalledOnce();
-      const output = spy.mock.calls[0]?.[0];
-      expect(output).toBeTypeOf('string');
-      expect(output).not.toContain(ESC);
-      expect(output).not.toContain('payload');
-      expect(output).not.toMatch(/\nforged$/);
-      spy.mockRestore();
+      expect(spy).toHaveBeenCalledWith(
+        'VercelError [payments:timeout]: failed red\n  forgedline\n  \tdetail',
+      );
+    });
+
+    it.each([
+      ['a process stub without stdout', { env: {} }],
+      ['no process', undefined],
+    ])('writes the sanitized line with %s and no document', (_, process) => {
+      vi.stubGlobal('process', process);
+      const spy = vi.spyOn(console, 'error').mockImplementation(() => {
+        // no-op
+      });
+      const errors = createErrors({ scope: 'edge' });
+
+      errors.report('failed\x1b[31m\nforged', {
+        code: 'unavailable',
+        metadata: { secret: 'metadata' },
+      });
+
+      expect(spy).toHaveBeenCalledOnce();
+      expect(spy).toHaveBeenCalledWith(
+        'VercelError [edge:unavailable]: failed\n  forged',
+      );
+    });
+
+    it('writes the original error object in a browser page', () => {
+      vi.stubGlobal('document', {});
+      const spy = vi.spyOn(console, 'error').mockImplementation(() => {
+        // no-op
+      });
+      const errors = createErrors({ scope: 'flags' });
+
+      const error = errors.report('Flag request failed', {
+        code: 'unavailable',
+      });
+
+      expect(spy).toHaveBeenCalledOnce();
+      expect(spy.mock.calls[0]?.[0]).toBe(error);
     });
 
     it('creates the error before calling onReport', () => {

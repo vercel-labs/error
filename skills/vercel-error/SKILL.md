@@ -45,7 +45,7 @@ Use a structured error only when you can name the caller, transport, logger, or 
 | Produce or consume response data or HTTP error responses                            | `buildErrorResponseData`, `errorResponse`, `fromHttpResponse`, `parseErrorResponseData`, `fromErrorResponseData` | [Response data and HTTP](references/http.md)            |
 | Format errors for terminal output                                                   | `formatError`, `frame`, `hint`, `fix`, `link`                                                                    | [Terminal output](references/format.md)                 |
 
-Use `VercelError#toString()` for a root `VercelError` from `@vercel/error`; it already uses the package formatter. The `VercelError` from `@vercel/error/lite` returns `VercelError: <message>`, so pass it to `formatError()` when it needs a frame. Use `frame()` for errors or CLI output that should remain another type.
+`VercelError#toString()` returns `VercelError: <message>`. Pass a `VercelError` to `formatError()` from `@vercel/error/format` when it needs a frame. Use `frame()` for errors or CLI output that should remain another type.
 
 Read each reference whose row matches the work. Continue when every required operation maps to a public import verified in the selected package version.
 

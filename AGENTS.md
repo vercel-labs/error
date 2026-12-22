@@ -10,12 +10,12 @@ Software branches on stable `scope` and `code` values, including those in `Error
 
 Read [`CONTEXT.md`](CONTEXT.md) before naming or changing error-contract concepts. Read the accepted decisions and format rules in [`docs/adr/`](docs/adr/README.md) before changing disclosure, response seams, module ownership, or cross-realm recognition.
 
-- `src/index.ts`, `client.ts`, `server.ts`, `format.ts`, and `lite.ts` are the designated public entry modules.
+- `src/index.ts`, `client.ts`, `server.ts`, and `format.ts` are the designated public entry modules.
 - `src/vercel-error/` owns authored error fields, mutability, the stable tag, Error subclass behavior, and diagnostic `toJSON()`.
 - `src/error-response-data/` alone builds and parses client-facing data, then reconstructs errors from it.
 - `src/to-error-response/` owns server response status validation, headers, and `onSerialize` ordering. `src/wants-ansi/` implements the content negotiation it consumes.
 - `src/from-http-response/` owns Web `Response` status and media-type checks, body consumption, and response-header request context.
-- `src/format/` owns presets, sanitization, physical-line containment, connectors, labels, and color.
+- `src/format/` owns presets, physical-line containment, connectors, labels, and color. The terminal sanitizer it shares with `create-errors` lives in `src/_internal/`.
 - `src/create-errors/` owns factory defaults, merge precedence, documentation links, custom constructors, and `onReport` ordering.
 - `src/types.ts` holds the shared contract types (`PublicErrorDetails`, `VercelErrorOptions`, `VercelErrorLike`); any feature may import it type-only.
 - Guard and extractor implementations remain in their named feature folders with colocated specs.
@@ -29,7 +29,7 @@ Keep feature implementations in `src/<feature>/index.ts` with colocated `index.s
 - Keep every module isomorphic: the same code runs in browsers, workers, edge runtimes, and Node. Feature-detect newer builtins with a documented fallback instead of requiring them.
 - Keep public entry modules independent. A public entry module never imports another public entry module.
 - `vercel-error` never imports response data, either HTTP response module, the client entry, or the server entry.
-- The lite class in `src/vercel-error/lite.ts` never imports `format`. Only root `VercelError` adds the formatter, through `toString()`.
+- `vercel-error` and `create-errors` never import `format`.
 - `format` never imports the class, response data, or either HTTP response module at runtime.
 - `error-response-data` never imports a public entry module or either HTTP response module.
 - The server response module reads symbol-recognized values as data and never invokes their methods.
@@ -63,7 +63,7 @@ When a public entry point changes, update its source module, `tsdown.config.ts`,
 - Classify the package-namespaced tag before untagged public input; any other symbol carries no meaning. Tagged-invalid values throw instead of falling through.
 - Require untagged `ErrorResponseInput` to put approved prose under `public`. Reject a top-level untagged `message`.
 - Treat `VercelErrorLike` metadata and attributes as unknown until validated. Symbol-based recognition applies only while the tag remains observable; serialization channels use `ErrorResponseData`.
-- Keep `create`, `raise`, and `report`. Only `report` invokes `onReport`; `create` and `raise` stay free of reporting side effects. Without `onReport`, `report` writes a sanitized terminal frame to `console.error`.
+- Keep `create`, `raise`, and `report`. Only `report` invokes `onReport`; `create` and `raise` stay free of reporting side effects. Without `onReport`, `report` passes the error object to `console.error` only in a browser page (`typeof document !== 'undefined'`). In every other runtime, Node, Edge sandboxes, and Workers included, it writes one sanitized `<name> [<scope>:<code>]: <message>` line. The line leaves out absent identity parts and prefixes every continuation line. `report` reads those fields as data and never calls `toString()`.
 - Keep `onReport` and `onSerialize` synchronous with `undefined` return types. Synchronous callback exceptions propagate.
 
 ## Rendering Contract
