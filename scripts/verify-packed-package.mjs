@@ -91,9 +91,9 @@ async function main() {
       }),
     );
     for (const fixture of [
-      'browser-formatter-free.ts',
       'browser.ts',
       'consumer.ts',
+      'formatter-free.ts',
       'tsconfig.browser.json',
       'tsconfig.no-web-globals.json',
       'tsdown.browser.config.mjs',
@@ -362,49 +362,72 @@ function verifyBuiltImports(distDirectory) {
 
 function verifyTreeShaking(directory) {
   const tsdown = join(packageRoot, 'node_modules', '.bin', 'tsdown');
-  execFileSync(
-    tsdown,
-    [
-      'utility.ts',
-      '--no-config',
-      '--format',
-      'esm',
-      '--out-dir',
-      'tree-shaken',
-      '--logLevel',
-      'error',
-    ],
-    { cwd: directory, stdio: 'inherit' },
-  );
-
-  const bundleDirectory = join(directory, 'tree-shaken');
-  const bundleName = readdirSync(bundleDirectory).find((name) =>
-    /\.[cm]?js$/.test(name),
-  );
-  if (!bundleName) throw new Error('tsdown did not emit a utility bundle');
-  const bundle = readFileSync(join(bundleDirectory, bundleName), 'utf8');
 
   // Positive control: each forbidden marker must exist in the installed
   // package, so a rename or rewording fails this check loudly instead of
   // letting the absence assertions below pass while asserting nothing.
-  const installedDist = join(directory, 'node_modules/@vercel/error/dist');
+  const installedPackageRoot = join(directory, 'node_modules/@vercel/error');
+  const installedDist = join(installedPackageRoot, 'dist');
   const installedSource = readdirSync(installedDist)
     .filter((name) => /\.[cm]?js$/.test(name))
     .map((name) => readFileSync(join(installedDist, name), 'utf8'))
     .join('\n');
-  for (const forbidden of [
-    'VercelError',
-    'An error occurred.',
-    'formatError',
-    'buildErrorResponseData',
+  // npm records the tarball as a dependency, which tsdown leaves external
+  // unless every package subpath is named.
+  const bundlePackage = Object.keys(
+    JSON.parse(readFileSync(join(installedPackageRoot, 'package.json'), 'utf8'))
+      .exports,
+  ).flatMap((subpath) => [
+    '--deps.alwaysBundle',
+    `@vercel/error${subpath.slice(1)}`,
+  ]);
+
+  for (const { entry, forbidden } of [
+    {
+      entry: 'utility.ts',
+      forbidden: [
+        'VercelError',
+        'An error occurred.',
+        'formatError',
+        'buildErrorResponseData',
+      ],
+    },
+    // Markers that appear only in the terminal formatter.
+    { entry: 'formatter-free.ts', forbidden: ['╰─▸', 'NO_COLOR'] },
   ]) {
-    if (!installedSource.includes(forbidden)) {
-      throw new Error(
-        `Tree-shaking marker ${forbidden} not found in the installed package; update the marker list`,
-      );
-    }
-    if (bundle.includes(forbidden)) {
-      throw new Error(`Tree-shaken utility bundle contains ${forbidden}`);
+    const outDir = join('tree-shaken', entry.replace(/\.ts$/, ''));
+    execFileSync(
+      tsdown,
+      [
+        entry,
+        '--no-config',
+        '--format',
+        'esm',
+        '--out-dir',
+        outDir,
+        '--logLevel',
+        'error',
+        ...bundlePackage,
+      ],
+      { cwd: directory, stdio: 'inherit' },
+    );
+
+    const bundleDirectory = join(directory, outDir);
+    const bundleName = readdirSync(bundleDirectory).find((name) =>
+      /\.[cm]?js$/.test(name),
+    );
+    if (!bundleName) throw new Error(`tsdown did not emit a ${entry} bundle`);
+    const bundle = readFileSync(join(bundleDirectory, bundleName), 'utf8');
+
+    for (const marker of forbidden) {
+      if (!installedSource.includes(marker)) {
+        throw new Error(
+          `Tree-shaking marker ${marker} not found in the installed package; update the marker list`,
+        );
+      }
+      if (bundle.includes(marker)) {
+        throw new Error(`Tree-shaken ${entry} bundle contains ${marker}`);
+      }
     }
   }
 }
@@ -417,23 +440,26 @@ async function verifyBrowserBundle(directory) {
     timeout: 60_000,
   });
 
-  const bundle = readBrowserBundle(join(directory, 'browser-bundle'));
-  const formatterFreeBundle = readBrowserBundle(
-    join(directory, 'browser-formatter-free-bundle'),
+  const bundleDirectory = join(directory, 'browser-bundle');
+  const bundleNames = readdirSync(bundleDirectory).filter((name) =>
+    /\.[cm]?js$/.test(name),
   );
+  if (bundleNames.length !== 1) {
+    throw new Error(
+      `Expected one top-level browser JavaScript file, found ${bundleNames.length}`,
+    );
+  }
+  const [bundleName] = bundleNames;
+  const bundle = readFileSync(join(bundleDirectory, bundleName), 'utf8');
 
-  // Positive control: the full fixture imports @vercel/error/format, so each
-  // marker must appear in its bundle before its absence below means anything.
-  // The first matches the region comment for any dist/format* module.
-  for (const marker of ['@vercel/error/dist/format', '╰─▸']) {
-    if (!bundle.includes(marker)) {
-      throw new Error(
-        `Formatter marker ${marker} not found in the full browser bundle; update the marker list`,
-      );
-    }
-    if (formatterFreeBundle.includes(marker)) {
-      throw new Error(`Formatter-free browser bundle contains ${marker}`);
-    }
+  if (/\bnode:/.test(bundle)) {
+    throw new Error('Browser bundle text matches /\\bnode:/');
+  }
+  if (/\brequire\s*\(/.test(bundle)) {
+    throw new Error('Browser bundle text matches /\\brequire\\s*\\(/');
+  }
+  if (/\bimport\s*\(/.test(bundle)) {
+    throw new Error('Browser bundle text contains a dynamic import');
   }
 
   const nativeBrandCheckAvailable = runInNewContext(
@@ -473,69 +499,41 @@ async function verifyBrowserBundle(directory) {
         "Object.defineProperty(Error, 'isError', { configurable: true, value: undefined, writable: true });",
     },
   ]) {
-    for (const [fixture, source] of [
-      ['full', bundle],
-      ['formatter-free', formatterFreeBundle],
-    ]) {
-      const sandbox = Object.assign(Object.create(null), {
-        __vercelErrorAcceptsTagForgery: scenario.acceptsTagForgery,
-        document: Object.freeze({}),
-        location: Object.freeze({ href: 'https://example.com/' }),
-        navigator: Object.freeze({ userAgent: 'packed-browser-check' }),
+    const sandbox = Object.assign(Object.create(null), {
+      __vercelErrorAcceptsTagForgery: scenario.acceptsTagForgery,
+      document: Object.freeze({}),
+      location: Object.freeze({ href: 'https://example.com/' }),
+      navigator: Object.freeze({ userAgent: 'packed-browser-check' }),
+    });
+    sandbox.self = sandbox;
+    sandbox.window = sandbox;
+
+    try {
+      runInNewContext(`${scenario.setup}\n${bundle}`, sandbox, {
+        filename: `vercel-error-browser-${scenario.name}.js`,
+        timeout: 5_000,
       });
-      sandbox.self = sandbox;
-      sandbox.window = sandbox;
-      const label = `${fixture} fixture in Node VM scenario "${scenario.name}"`;
+    } catch (error) {
+      throw new Error(
+        `Browser fixture failed in Node VM scenario "${scenario.name}"`,
+        { cause: error },
+      );
+    }
 
-      try {
-        runInNewContext(`${scenario.setup}\n${source}`, sandbox, {
-          filename: `vercel-error-browser-${fixture}-${scenario.name}.js`,
-          timeout: 5_000,
-        });
-        // oxlint-disable-next-line no-await-in-loop -- each sandbox runs alone
-        await sandbox.__vercelErrorBrowserCheck;
-      } catch (error) {
-        throw new Error(`Browser ${label} failed`, { cause: error });
-      }
-
-      if (sandbox.__vercelErrorBrowserCheckComplete !== true) {
-        throw new Error(`Browser ${label} did not complete`);
-      }
-      if (
-        fixture === 'full' &&
-        JSON.stringify(sandbox.__vercelErrorRuntimeExportKeys) !==
-          expectedRuntimeExportsJson
-      ) {
-        throw new Error(
-          `Browser-platform bundle runtime export keys do not match the installed package in Node VM scenario "${scenario.name}"`,
-        );
-      }
+    if (sandbox.__vercelErrorBrowserCheckComplete !== true) {
+      throw new Error(
+        `Browser fixture did not complete in Node VM scenario "${scenario.name}"`,
+      );
+    }
+    if (
+      JSON.stringify(sandbox.__vercelErrorRuntimeExportKeys) !==
+      expectedRuntimeExportsJson
+    ) {
+      throw new Error(
+        `Browser-platform bundle runtime export keys do not match the installed package in Node VM scenario "${scenario.name}"`,
+      );
     }
   }
-}
-
-function readBrowserBundle(bundleDirectory) {
-  const bundleNames = readdirSync(bundleDirectory).filter((name) =>
-    /\.[cm]?js$/.test(name),
-  );
-  if (bundleNames.length !== 1) {
-    throw new Error(
-      `Expected one top-level browser JavaScript file in ${bundleDirectory}, found ${bundleNames.length}`,
-    );
-  }
-  const [bundleName] = bundleNames;
-  const bundle = readFileSync(join(bundleDirectory, bundleName), 'utf8');
-
-  if (/\bnode:/.test(bundle)) {
-    throw new Error('Browser bundle text matches /\\bnode:/');
-  }
-  if (/\brequire\s*\(/.test(bundle)) {
-    throw new Error('Browser bundle text matches /\\brequire\\s*\\(/');
-  }
-  if (/\bimport\s*\(/.test(bundle)) {
-    throw new Error('Browser bundle text contains a dynamic import');
-  }
-  return bundle;
 }
 
 await main();

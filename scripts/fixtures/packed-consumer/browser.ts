@@ -67,6 +67,12 @@ const parsedData = client.parseErrorResponseData(
 assert(parsedData, 'browser bundle could not parse produced data');
 const dataError = client.fromErrorResponseData(parsedData);
 assert(
+  dataError instanceof root.VercelError &&
+    root.createErrors({ scope: 'browser' }).create('failed') instanceof
+      root.VercelError,
+  'browser bundle constructed an error that is not instanceof VercelError',
+);
+assert(
   dataError.code === 'unavailable' &&
     dataError.scope === 'github' &&
     dataError.public?.message === 'We could not retrieve the GitHub issue.' &&

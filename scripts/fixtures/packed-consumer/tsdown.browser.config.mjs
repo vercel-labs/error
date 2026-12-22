@@ -1,19 +1,12 @@
-const browser = {
+export default {
   clean: true,
   deps: {
     alwaysBundle: [/.*/],
   },
+  entry: ['browser.ts'],
   format: ['iife'],
   logLevel: 'error',
+  outDir: 'browser-bundle',
   platform: 'browser',
   target: 'es2022',
 };
-
-export default [
-  { ...browser, entry: ['browser.ts'], outDir: 'browser-bundle' },
-  {
-    ...browser,
-    entry: ['browser-formatter-free.ts'],
-    outDir: 'browser-formatter-free-bundle',
-  },
-];
