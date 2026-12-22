@@ -36,11 +36,6 @@ const ANSI_ESCAPE =
 const CONTROL_CHARS = /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u2028\u2029]/g;
 /* oxlint-enable no-control-regex */
 
-/**
- * Remove terminal controls and Unicode line separators, normalize CRLF, and
- * remove bare carriage returns. Tabs and line feeds remain; callers contain
- * each continuation line under their own prefix.
- */
 export function sanitize(text: string): string {
   return text
     .replace(ANSI_ESCAPE, '')
