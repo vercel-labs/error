@@ -19,6 +19,7 @@ const groupByPath = {
   'dist/client.js': '@vercel/error/client',
   'dist/server.js': '@vercel/error/server',
   'dist/format.js': '@vercel/error/format',
+  'dist/lite.js': '@vercel/error/lite',
 };
 
 function runPnpm(args, options = {}) {
@@ -63,6 +64,7 @@ function buildTable(entries, config) {
     '@vercel/error/client',
     '@vercel/error/server',
     '@vercel/error/format',
+    '@vercel/error/lite',
     'Other',
   ]) {
     const items = groups.get(label);
@@ -70,7 +72,8 @@ function buildTable(entries, config) {
 
     rows.push(`| **${label}** | |`);
     for (const entry of items) {
-      rows.push(`| \`${entry.name}\` | ${formatBytes(entry.size)} |`);
+      const exportName = entry.name.replace(/ \(.+\)$/, '');
+      rows.push(`| \`${exportName}\` | ${formatBytes(entry.size)} |`);
     }
   }
 

@@ -4,7 +4,7 @@ import type {
   RecognizedVercelError,
   VercelErrorLike,
 } from '../types';
-import { VercelError } from '../vercel-error';
+import { VercelError } from '../vercel-error/lite';
 import { VERCEL_ERROR_TAG } from '../vercel-error/tag';
 
 /**

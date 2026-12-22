@@ -1,5 +1,11 @@
 # @vercel/error
 
+## 0.7.0
+
+### Minor Changes
+
+- Add `@vercel/error/lite`, a `VercelError` entry without the terminal formatter, and stop bundling the formatter with `isVercelError` and `buildErrorResponseData`.
+
 ## 0.6.0
 
 ### Minor Changes
