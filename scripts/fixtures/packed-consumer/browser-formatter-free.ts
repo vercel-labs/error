@@ -1,4 +1,4 @@
-import { VercelError } from '@vercel/error';
+import { VercelError, createErrors } from '@vercel/error';
 import { fromErrorResponseData, fromHttpResponse } from '@vercel/error/client';
 
 function assert(condition: unknown, message: string): asserts condition {
@@ -17,6 +17,10 @@ const error = new VercelError('DEV_MESSAGE', { code: 'unavailable' });
 assert(
   error.toString() === 'VercelError: DEV_MESSAGE',
   'VercelError#toString() is not the inherited Error#toString()',
+);
+assert(
+  createErrors({ scope: 'flags' }).create('DEV_MESSAGE') instanceof VercelError,
+  'createErrors did not construct the package VercelError',
 );
 assert(
   fromErrorResponseData(data) instanceof VercelError,

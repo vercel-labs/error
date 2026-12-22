@@ -1,4 +1,4 @@
-import { formatError } from '../format/index';
+import { sanitize } from '../_internal';
 import type {
   ErrorAttributes,
   ErrorMetadata,
@@ -18,6 +18,16 @@ function resolveDocsUrl<TCode extends string>(
   if (!docsBaseUrl) return undefined;
   if (typeof docsBaseUrl === 'function') return docsBaseUrl(code);
   return `${docsBaseUrl.replace(/\/+$/, '')}/${code}`;
+}
+
+function reportToConsole(error: VercelError): undefined {
+  if (!(globalThis as { process?: { stdout?: unknown } }).process?.stdout) {
+    console.error(error);
+    return;
+  }
+  const identity = [error.scope, error.code].filter(Boolean).join(':');
+  const line = `${error.name}${identity ? ` [${identity}]` : ''}: ${error.message}`;
+  console.error(sanitize(line).replace(/\n/g, '\n  '));
 }
 
 /**
@@ -134,11 +144,7 @@ export function createErrors<
 ): ErrorFactory<TCode, TError> {
   const ErrorClass = (options.ErrorClass ??
     VercelError) as VercelErrorConstructor<TCode, TError>;
-  const onReport =
-    options.onReport ??
-    ((error: TError): undefined => {
-      console.error(formatError(error, { format: 'auto' }));
-    });
+  const onReport = options.onReport ?? reportToConsole;
 
   function create(
     message: string,
