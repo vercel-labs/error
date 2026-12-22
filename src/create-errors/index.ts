@@ -101,10 +101,10 @@ export interface CreateErrorsOptions<
  * Create a typed factory. `create` and `raise` do not report; `report` calls
  * `onReport` with the error.
  *
- * Without `onReport`, `report` writes to `console.error`. In a browser page
- * (`document` is defined), it writes the error object. Everywhere else, it
- * writes one sanitized line, `<name> [<scope>:<code>]: <message>`, omitting
- * absent identity parts and indenting continuation lines. The line excludes
+ * Without `onReport`, `report` calls `console.error`. In a browser page,
+ * where `document` is defined, it passes the error object. Elsewhere it passes
+ * one sanitized line, `<name> [<scope>:<code>]: <message>`. The line leaves
+ * out an absent scope or code, indents continuation lines, and excludes
  * metadata, attributes, and the stack. For a terminal frame, pass
  * `onReport: (error) => { console.error(formatError(error)); }` with
  * `formatError` from `@vercel/error/format`.

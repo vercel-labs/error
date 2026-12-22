@@ -189,7 +189,23 @@ The factory always returns three methods:
 | `raise(message, options?)`  | Create and throw                                       |
 | `report(message, options?)` | Create, call `onReport`, then return the same instance |
 
-Without `onReport`, `report()` writes to `console.error` without the terminal formatter. In a browser page (`document` is defined), it passes the error object for devtools to inspect. Everywhere else, including Node, Edge sandboxes, and Workers, it writes one sanitized line, such as `VercelError [payments:timeout]: Request timed out`, and omits absent scope or code. Every continuation line is indented, so a message can't fake a new log line. The line never includes metadata, attributes, or the stack. To keep the full frame, see [Migrating to 0.8](#migrating-to-08). `create()` and `raise()` never report, which leaves the operation boundary responsible for recording thrown errors once.
+Without `onReport`, `report()` calls `console.error`. In a browser page, where `document` is defined, it passes the error object. Elsewhere it passes one sanitized line, such as `VercelError [payments:timeout]: Request timed out`. The line leaves out an absent scope or code and indents continuation lines. It never includes metadata, attributes, or the stack.
+
+To print a terminal frame instead, pass `formatError` in `onReport`:
+
+```ts
+import { createErrors } from '@vercel/error';
+import { formatError } from '@vercel/error/format';
+
+const errors = createErrors({
+  scope: 'database',
+  onReport: (error) => {
+    console.error(formatError(error));
+  },
+});
+```
+
+`create()` and `raise()` never report, which leaves the operation boundary responsible for recording thrown errors once.
 
 `onReport` receives the original error, is synchronous, and returns `undefined`. A synchronous callback exception propagates and replaces the error that `report()` would have returned. Async callbacks are rejected by TypeScript. The callback may expose PII or confidential developer prose; reporter integrations must allowlist or scrub data before transmission.
 
@@ -227,7 +243,7 @@ A custom `TError` type argument requires its matching `ErrorClass`. Omitting `Er
 
 ## Formatting
 
-`VercelError#toString()` is the inherited `Error#toString()` and returns `VercelError: <message>`. Import `formatError` from `@vercel/error/format` to render a terminal frame. Only that entry and `errorResponse()` bundle the formatter.
+`VercelError#toString()` returns `VercelError: <message>`. Call `formatError` from `@vercel/error/format` to render a terminal frame. The formatter is in the bundle only when you import `@vercel/error/format` or `errorResponse()`.
 
 | Preset  | Tree connectors | ANSI color | Reads ambient state |
 | ------- | --------------- | ---------- | ------------------- |
@@ -440,28 +456,6 @@ All utilities below are exported from `@vercel/error`:
 `isVercelError` recognizes local instances and tagged data while its symbol-keyed tag remains observable. The tag does not survive JSON, structured clone, `Worker`, or `MessagePort` transfer. Use `ErrorResponseData` for client-safe serialized data and an application-owned protocol for full diagnostics.
 
 Tagged matches do not prove the producer is trusted. Their metadata and attributes remain `unknown`. Use `instanceof VercelError` before calling class methods or relying on typed local diagnostics.
-
-## Migrating to 0.8
-
-`@vercel/error` no longer bundles the terminal formatter unless you import `@vercel/error/format`. There is one `VercelError` class, so every error from `createErrors`, `fromErrorResponseData`, and `fromHttpResponse` is `instanceof VercelError` in every runtime.
-
-| Change                                                                              | Migration                                                          |
-| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| `String(error)` and `${error}` return `VercelError: <message>` instead of a frame   | Call `formatError(error)` from `@vercel/error/format`              |
-| Default `report()` writes one sanitized line, or the error object in a browser page | Pass `onReport: (error) => { console.error(formatError(error)); }` |
-| `@vercel/error/lite` is removed                                                     | Import `VercelError` from `@vercel/error`                          |
-
-```ts
-import { createErrors } from '@vercel/error';
-import { formatError } from '@vercel/error/format';
-
-const errors = createErrors({
-  scope: 'database',
-  onReport: (error) => {
-    console.error(formatError(error));
-  },
-});
-```
 
 ## Bundle size
 

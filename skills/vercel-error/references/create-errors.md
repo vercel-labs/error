@@ -24,7 +24,7 @@ The returned factory always has three methods:
 - `raise()` throws the new error without reporting it.
 - `report()` creates one error, calls `onReport` synchronously, then returns that error.
 
-Without `onReport`, `report()` writes to `console.error` without the terminal formatter. In a browser page (`document` is defined), it passes the error object. Everywhere else, including Node, Edge sandboxes, and Workers, it writes one sanitized `<name> [<scope>:<code>]: <message>` line, omits absent identity parts, and indents continuation lines. That line never includes metadata, attributes, or the stack. Pass `onReport: (error) => { console.error(formatError(error)); }` to print a frame instead.
+Without `onReport`, `report()` calls `console.error`. In a browser page, where `document` is defined, it passes the error object. Elsewhere it passes one sanitized `<name> [<scope>:<code>]: <message>` line. The line leaves out an absent scope or code, indents continuation lines, and never includes metadata, attributes, or the stack. To print a frame, pass `onReport: (error) => { console.error(formatError(error)); }`.
 
 A supplied `onReport` receives the original error synchronously, returns `undefined`, and propagates callback errors. TypeScript rejects async callbacks. Report once at the final operation boundary; `create()` and `raise()` do not report. Terminal sanitization removes control sequences, not PII or confidential text, so reporter integrations must allowlist or scrub data.
 

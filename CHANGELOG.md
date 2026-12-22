@@ -4,7 +4,7 @@
 
 ### Minor Changes
 
-- Make terminal formatting opt-in: `VercelError#toString()` returns `VercelError: <message>`, default `report()` writes one sanitized line or the error object instead of a frame, and `@vercel/error/lite` is removed.
+- Bundle the terminal formatter only from `@vercel/error/format`. `toString()` returns `VercelError: <message>`, the default `report()` writes one sanitized line instead of a frame, and `@vercel/error/lite` is removed.
 
 ## 0.7.1
 

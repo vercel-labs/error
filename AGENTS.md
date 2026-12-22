@@ -63,7 +63,7 @@ When a public entry point changes, update its source module, `tsdown.config.ts`,
 - Classify the package-namespaced tag before untagged public input; any other symbol carries no meaning. Tagged-invalid values throw instead of falling through.
 - Require untagged `ErrorResponseInput` to put approved prose under `public`. Reject a top-level untagged `message`.
 - Treat `VercelErrorLike` metadata and attributes as unknown until validated. Symbol-based recognition applies only while the tag remains observable; serialization channels use `ErrorResponseData`.
-- Keep `create`, `raise`, and `report`. Only `report` invokes `onReport`; `create` and `raise` stay free of reporting side effects. Without `onReport`, `report` passes the error object to `console.error` only in a browser page (`typeof document !== 'undefined'`). Everywhere else, including Node, Edge sandboxes, and Workers, it writes one sanitized `<name> [<scope>:<code>]: <message>` line, prefixing every continuation line and omitting absent identity parts. It reads those fields as data and never calls `toString()`.
+- Keep `create`, `raise`, and `report`. Only `report` invokes `onReport`; `create` and `raise` stay free of reporting side effects. Without `onReport`, `report` passes the error object to `console.error` only in a browser page (`typeof document !== 'undefined'`). In every other runtime, Node, Edge sandboxes, and Workers included, it writes one sanitized `<name> [<scope>:<code>]: <message>` line. The line leaves out absent identity parts and prefixes every continuation line. `report` reads those fields as data and never calls `toString()`.
 - Keep `onReport` and `onSerialize` synchronous with `undefined` return types. Synchronous callback exceptions propagate.
 
 ## Rendering Contract

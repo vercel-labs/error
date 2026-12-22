@@ -140,7 +140,7 @@ Authored fields declared by `VercelError` are readonly; pass values at construct
 
 ## Diagnostics
 
-Attach diagnostics at the boundary that owns reporting. `createErrors.report()` invokes `onReport`; without that callback it writes one sanitized line to `console.error`, or the error object in a browser page. `create()` and `raise()` do not report. `errorResponse()` invokes `onSerialize` only when the caller supplies it. Both callbacks are synchronous, return `undefined`, and propagate exceptions.
+Attach diagnostics at the boundary that owns reporting. `createErrors.report()` invokes `onReport`. Without that callback, it writes one sanitized line to `console.error`, or the error object in a browser page. `create()` and `raise()` do not report. `errorResponse()` invokes `onSerialize` only when the caller supplies it. Both callbacks are synchronous, return `undefined`, and propagate exceptions.
 
 Report once at the final operation boundary. Terminal formatting removes control sequences, not PII, so reporters need their own privacy policy. The [allowlisted logging recipe](create-errors.md#allowlisted-logging) shows how to select fields and values while retaining `cause`.
 

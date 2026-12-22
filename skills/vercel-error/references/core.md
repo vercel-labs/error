@@ -49,7 +49,7 @@ class PaymentError extends VercelError {
 
 ## Browser bundles
 
-`VercelError`, `createErrors()`, and the client readers do not bundle the terminal formatter. Only `@vercel/error/format` and `errorResponse()` do. Every error the package constructs is `instanceof VercelError`. `toString()` is the inherited `Error#toString()` and returns `VercelError: <message>`.
+Only `@vercel/error/format` and `errorResponse()` bundle the terminal formatter. Every error the package constructs is `instanceof VercelError`. `toString()` returns `VercelError: <message>`.
 
 ## Recognition and extraction
 

@@ -4,7 +4,7 @@ Use this reference for deterministic terminal output or for readable output arou
 
 ## Choose the presentation path
 
-- Call `formatError(error)` for a `VercelError`; it uses the `auto` preset. `String(error)` and `error.toString()` return `VercelError: <message>`, not a frame.
+- Call `formatError(error)` for a `VercelError`. It uses the `auto` preset. `String(error)` and `error.toString()` return `VercelError: <message>`, not a frame.
 - Call `formatError(error, { format })` when the caller needs a specific preset.
 - Pass `onReport: (error) => { console.error(formatError(error)); }` to `createErrors()` when reports should print a frame.
 - Use `frame`, `hint`, `fix`, and `link` for third-party errors and custom CLI output.
