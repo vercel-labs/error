@@ -62,6 +62,7 @@ Installing the npm package does not activate the skill.
 | `@vercel/error/client` | `fromHttpResponse`, `parseErrorResponseData`, `fromErrorResponseData`, `ErrorResponseData`, and option types                                                                        |
 | `@vercel/error/server` | `buildErrorResponseData`, `errorResponse`, `wantsAnsi`, `ErrorResponseDataInput`, `ErrorResponseData`, `ErrorResponseInput`, `ErrorResponse`, `ErrorResponseOptions`, `HeadersLike` |
 | `@vercel/error/format` | `formatError`, `frame`, `hint`, `fix`, `link`, format and section types                                                                                                             |
+| `@vercel/error/lite`   | `VercelError` without the terminal formatter, and the shared contract types                                                                                                         |
 
 ## Error contract
 
@@ -83,7 +84,7 @@ Both fields are sent to clients. A code like `admin_key_invalid` reveals that th
 
 ### Developer context
 
-The constructor `message` and optional `reason`, `hint`, `fix`, and `link` are developer-facing diagnostics. They are readonly after construction and appear in `toString()` and diagnostic `toJSON()` output.
+The constructor `message` and optional `reason`, `hint`, `fix`, and `link` are developer-facing diagnostics. They are readonly after construction and appear in root `VercelError#toString()` and diagnostic `toJSON()` output.
 
 | Field     | Meaning                                          |
 | --------- | ------------------------------------------------ |
@@ -227,7 +228,7 @@ A custom `TError` type argument requires its matching `ErrorClass`. Omitting `Er
 
 ## Formatting
 
-`VercelError#toString()` delegates to `formatError(error, { format: 'auto' })`. Import `formatError` from `@vercel/error/format` when a caller needs an explicit preset.
+Root `VercelError#toString()` delegates to `formatError(error, { format: 'auto' })`. See [Browser bundles without the formatter](#browser-bundles-without-the-formatter) for the `VercelError` without it. Import `formatError` from `@vercel/error/format` when a caller needs an explicit preset.
 
 | Preset  | Tree connectors | ANSI color | Reads ambient state |
 | ------- | --------------- | ---------- | ------------------- |
@@ -441,6 +442,26 @@ All utilities below are exported from `@vercel/error`:
 
 Tagged matches do not prove the producer is trusted. Their metadata and attributes remain `unknown`. Use `instanceof VercelError` before calling class methods or relying on typed local diagnostics.
 
+## Browser bundles without the formatter
+
+Root `VercelError` bundles the terminal formatter for `toString()`. Import `VercelError` from `@vercel/error/lite` when browser code must create recognized errors but never prints them:
+
+```ts
+import { VercelError } from '@vercel/error/lite';
+
+throw new VercelError('Flag request failed', {
+  code: 'flag_unavailable',
+  scope: 'flags',
+  public: { message: 'Could not load feature flags.' },
+});
+```
+
+The lite class has the same constructor, fields, `public` validation, `toJSON()`, and recognition tag as root `VercelError`. Its `toString()` is the inherited `Error` one and returns `VercelError: <message>`.
+
+Root `VercelError` extends the lite class. A root instance is `instanceof` both classes. A lite instance is not `instanceof` root `VercelError`, so recognize either with `isVercelError()`. `buildErrorResponseData()` and `errorResponse()` produce the same output for both.
+
+`isVercelError` and `buildErrorResponseData` do not bundle the formatter. `createErrors`, `fromErrorResponseData`, and `fromHttpResponse` still bundle it, because they construct root `VercelError`.
+
 ## Bundle size
 
 [Size Limit](https://github.com/ai/size-limit) measures the minified, Brotli-compressed bundle produced when only one runtime export is imported from the built package, including the code it depends on. CI enforces a separate budget for every runtime export.
@@ -452,21 +473,21 @@ Tagged matches do not prove the producer is trusted. Their metadata and attribut
 | Entry point or export    | Size (min+brotli) |
 | ------------------------ | ----------------: |
 | **@vercel/error**        |                   |
-| `VercelError`            |           1.73 kB |
-| `createErrors`           |           1.95 kB |
-| `isVercelError`          |           1.88 kB |
+| `VercelError`            |           1.67 kB |
+| `createErrors`           |           1.88 kB |
+| `isVercelError`          |             684 B |
 | `isError`                |             108 B |
-| `isErrorLike`            |              85 B |
-| `hasCode`                |             120 B |
-| `getMessage`             |             187 B |
-| `getRootCause`           |             139 B |
+| `isErrorLike`            |              74 B |
+| `hasCode`                |             108 B |
+| `getMessage`             |             174 B |
+| `getRootCause`           |             127 B |
 | **@vercel/error/client** |                   |
-| `fromErrorResponseData`  |            1.8 kB |
-| `fromHttpResponse`       |           2.09 kB |
-| `parseErrorResponseData` |             373 B |
+| `fromErrorResponseData`  |           1.73 kB |
+| `fromHttpResponse`       |           2.04 kB |
+| `parseErrorResponseData` |             362 B |
 | **@vercel/error/server** |                   |
-| `buildErrorResponseData` |           2.25 kB |
-| `errorResponse`          |           2.94 kB |
+| `buildErrorResponseData` |           1.07 kB |
+| `errorResponse`          |           2.85 kB |
 | `wantsAnsi`              |             505 B |
 | **@vercel/error/format** |                   |
 | `formatError`            |            1.2 kB |
@@ -474,5 +495,7 @@ Tagged matches do not prove the producer is trusted. Their metadata and attribut
 | `hint`                   |              52 B |
 | `fix`                    |              51 B |
 | `link`                   |              51 B |
+| **@vercel/error/lite**   |                   |
+| `VercelError`            |             528 B |
 
 <!-- SIZE-TABLE:END -->

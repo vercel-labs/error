@@ -47,6 +47,12 @@ class PaymentError extends VercelError {
 }
 ```
 
+## Browser bundles
+
+Import `VercelError` from `@vercel/error/lite` when browser code has a tight byte budget and never prints the error. That entry exports only `VercelError` and the shared contract types. Guards and extractors stay on `@vercel/error`.
+
+The lite class has the same constructor contract, `toJSON()`, and recognition tag as root `VercelError`. Its `toString()` returns `VercelError: <message>`. Root `VercelError` extends it, so a lite instance is not `instanceof` root `VercelError`. Recognize either with `isVercelError()`. `createErrors()` and `fromErrorResponseData()` keep constructing root `VercelError`.
+
 ## Recognition and extraction
 
 - `isVercelError(value)` uses `instanceof` first, then a package-namespaced Symbol tag plus data-shape checks. Recognition works only while the tag remains observable; JSON, structured clone, `Worker`, and `MessagePort` transfer do not preserve it.
