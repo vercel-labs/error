@@ -94,9 +94,11 @@ async function main() {
       'browser.ts',
       'consumer.ts',
       'tsconfig.browser.json',
+      'tsconfig.no-web-globals.json',
       'tsdown.browser.config.mjs',
       'types-exact-optional-off.ts',
       'types-exact-optional-on.ts',
+      'types-no-web-globals.ts',
       'utility.ts',
     ]) {
       copyFileSync(
@@ -145,6 +147,11 @@ async function main() {
     execFileSync(
       process.execPath,
       [tsc, '--project', 'tsconfig.exact-optional-on.json'],
+      { cwd: consumerDirectory, stdio: 'inherit' },
+    );
+    execFileSync(
+      process.execPath,
+      [tsc, '--project', 'tsconfig.no-web-globals.json'],
       { cwd: consumerDirectory, stdio: 'inherit' },
     );
     execFileSync(
